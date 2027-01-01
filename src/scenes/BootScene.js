@@ -1,34 +1,36 @@
 import Phaser from 'phaser';
+import { initAudio } from '../audio.js';
+import { addText } from '../ui.js';
 
-// 부팅 씬: 추후 스프라이트/사운드 에셋을 여기서 preload 예정.
-// 지금은 도형 기반 프로토타입이라 로드할 에셋이 없음.
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('BootScene');
   }
 
   preload() {
-    // For demonstration, we'll use placeholder assets.
-    // You should replace these with your actual asset paths.
-    this.load.image('player_sprite', 'assets/player.png');
-    this.load.image('robot_sprite', 'assets/robot.png');
-    this.load.image('title_bg', 'assets/title_bg.png');
+    this.failed = [];
+    this.load.on('loaderror', (file) => this.failed.push(file.key));
 
-    // Tilemap assets
-    this.load.image('city_tileset', 'assets/city_tileset.png');
-    this.load.tilemapTiledJSON('city_map', 'assets/city_map.json');
-
-    // Bitmap Font
-    this.load.bitmapFont('pixel_font', 'assets/font.png', 'assets/font.xml');
+    this.load.setPath('assets/');
+    for (const key of ['title_bg', 'stage_bg', 'ending_bg', 'news_bg', 'subway_bg']) this.load.image(key, `${key}.webp`);
+    for (const dir of ['N', 'NE', 'E', 'SE', 'S']) {
+      this.load.image(`player_${dir}`, `player_${dir}.png`);
+      this.load.image(`walk_${dir}`, `walk_${dir}.png`);
+    }
+    for (const key of ['robot', 'robot_walk', 'robot_back', 'robot_back_walk']) this.load.image(key, `${key}.png`);
+    this.load.image('barrier', 'barrier.png');
+    for (const key of ['sign', 'gate1', 'gate2', 'gate3', 'pillar1', 'pillar2']) {
+      this.load.image(`subway_${key}`, `subway_${key}.png`);
+    }
   }
 
   create() {
-    // CRITICAL CHECK: Ensure the bitmap font is loaded before starting other scenes that use it.
-    if (!this.cache.bitmapFont.has('pixel_font')) {
-      console.error('CRITICAL ERROR: Bitmap font "pixel_font" is not in the cache. Please check the asset paths (assets/font.png, assets/font.xml) and ensure the files are valid and accessible.');
-      // Optionally, you could add logic here to display an error screen, halt the game, or load a fallback font.
+    if (this.failed.length) {
+      const { width, height } = this.scale;
+      addText(this, width / 2, height / 2, `이미지를 불러오지 못했습니다\n${this.failed.join(', ')}`, 20, '#f87171');
       return;
     }
+    initAudio(this.game);
     this.scene.start('TitleScene');
   }
 }
